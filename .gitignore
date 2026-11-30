@@ -67,3 +67,5 @@ app.*.map.json
 
 # Widget Preview
 .widget_preview/
+/sync-backups/
+*.dart.bak

@@ -20,6 +20,10 @@ class OfflineMobile {
   final unlocked = ValueNotifier<bool>(false);
   UserModel? cachedUser;
   String? _origin;
+  String? get activeOrigin => _origin;
+  int _workspaceVersion = 0;
+  int get workspaceVersion => _workspaceVersion;
+  final recordsChanged = ValueNotifier<int>(0);
   bool authenticating = false;
 
   Future<UserModel?> restore(String origin) async {
@@ -31,6 +35,7 @@ class OfflineMobile {
       Map<String, dynamic>.from(saved['user'] as Map),
     );
     if (!user.isUser || user.id <= 0) return null;
+    _workspaceVersion++;
     cachedUser = user;
     _origin = origin;
     await unlock();
@@ -40,6 +45,7 @@ class OfflineMobile {
   Future<void> enroll(UserModel user, String origin) async {
     if (!user.isUser || user.id <= 0) return;
     // Cache only after a successful online login AND phone authentication.
+    _workspaceVersion++;
     cachedUser = user;
     _origin = origin;
     try {
@@ -76,11 +82,13 @@ class OfflineMobile {
   }
 
   Future<void> lock() async {
+    _workspaceVersion++;
     unlocked.value = false;
     await _channel.invokeMethod('lock');
   }
 
   Future<void> logout() async {
+    _workspaceVersion++;
     unlocked.value = false;
     cachedUser = null;
     _origin = null;
@@ -92,7 +100,11 @@ class OfflineMobile {
     if (!unlocked.value) {
       throw StateError('Unlock this phone to access saved analyses.');
     }
-    return _channel.invokeMethod(method, args);
+    final result = await _channel.invokeMethod(method, args);
+    if (method == 'classify' && result is Map && result['saved_to_history'] == true) {
+      recordsChanged.value++;
+    }
+    return result;
   }
 
   Future<Uint8List> image(String id, {bool full = false}) async {

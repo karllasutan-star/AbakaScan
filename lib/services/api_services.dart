@@ -12,6 +12,8 @@ import '../models/admin_models.dart';
 
 import '../models/models.dart';
 
+import 'server_address_store.dart';
+
 // ============================================================
 
 // API CONFIGURATION
@@ -21,31 +23,7 @@ import '../models/models.dart';
 class ApiConfig {
   const ApiConfig._();
 
-  /// Default:
-
-  /// Flutter Web / Windows on the same computer as FastAPI.
-
-  ///
-
-  /// Override it when running on another device using:
-
-  ///
-
-  /// flutter run --dart-define=API_BASE_URL=http://YOUR_IP:8000
-
-  ///
-
-  /// Android Emulator example:
-
-  ///
-
-  /// flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
-
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-
-    defaultValue: 'http://127.0.0.1:8000',
-  );
+  static String get baseUrl => ServerAddressStore.baseUrl;
 
   static const Duration timeout = Duration(seconds: 30);
 }

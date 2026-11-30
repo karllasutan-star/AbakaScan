@@ -1,4 +1,5 @@
 import '../widgets/classification_image.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/link.dart';
@@ -2305,7 +2306,8 @@ class _AndroidDownloadCard extends StatelessWidget {
     if (!kIsWeb) return const SizedBox.shrink();
     final colors = Theme.of(context).colorScheme;
     final parsed = Uri.tryParse(_androidApkDownloadUrl.trim());
-    final uri = parsed != null && parsed.scheme == 'https' && parsed.host.isNotEmpty
+    final uri =
+        parsed != null && parsed.scheme == 'https' && parsed.host.isNotEmpty
         ? parsed
         : null;
 
@@ -2332,14 +2334,20 @@ class _AndroidDownloadCard extends StatelessWidget {
     final description = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Get AbakaScan for Android',
-          style: AppTypography.cardTitle.copyWith(color: colors.onSurface)),
+        Text(
+          'Get AbakaScan for Android',
+          style: AppTypography.cardTitle.copyWith(color: colors.onSurface),
+        ),
         const SizedBox(height: 7),
         Text(
           uri == null
               ? 'Analyze fiber images on your phone. The Android download will be available here once published.'
               : 'Analyze fiber images and keep history on your phone. Initial login requires a connection to the AbakaScan server.',
-          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 14, height: 1.5),
+          style: TextStyle(
+            color: colors.onSurfaceVariant,
+            fontSize: 14,
+            height: 1.5,
+          ),
         ),
       ],
     );
@@ -2351,38 +2359,45 @@ class _AndroidDownloadCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: colors.outlineVariant),
       ),
-      child: LayoutBuilder(builder: (context, constraints) {
-        final emblem = Container(
-          width: 48, height: 48,
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(Icons.android_rounded, color: colors.onPrimaryContainer, size: 28),
-        );
-        if (constraints.maxWidth < 620) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final emblem = Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.android_rounded,
+              color: colors.onPrimaryContainer,
+              size: 28,
+            ),
+          );
+          if (constraints.maxWidth < 620) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                emblem,
+                const SizedBox(height: 14),
+                description,
+                const SizedBox(height: 16),
+                SizedBox(width: double.infinity, child: action),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               emblem,
-              const SizedBox(height: 14),
-              description,
-              const SizedBox(height: 16),
-              SizedBox(width: double.infinity, child: action),
+              const SizedBox(width: 16),
+              Expanded(child: description),
+              const SizedBox(width: 24),
+              action,
             ],
           );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            emblem,
-            const SizedBox(width: 16),
-            Expanded(child: description),
-            const SizedBox(width: 24),
-            action,
-          ],
-        );
-      }),
+        },
+      ),
     );
   }
 }

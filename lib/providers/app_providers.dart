@@ -1,5 +1,6 @@
 import '../services/completion_notifications.dart';
 import '../services/offline_mobile.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -89,6 +90,39 @@ class AuthProvider extends ChangeNotifier {
 
   final AuthService _authService;
   final FlutterSecureStorage _secureStorage;
+
+  Future<void> clearStoredSessionForServerChange() async {
+    final authenticationBusy =
+        _status == AuthStatus.initial ||
+        _sessionInitializing ||
+        _loginLoading ||
+        _registerLoading ||
+        _verificationLoading ||
+        _resendVerificationLoading ||
+        _forgotPasswordLoading ||
+        _resetPasswordLoading;
+
+    if (isAuthenticated || authenticationBusy) {
+      throw StateError(
+        'Sign out and wait for account requests to finish '
+        'before changing the server.',
+      );
+    }
+
+    await _secureStorage.delete(key: _tokenKey);
+
+    _token = null;
+    _currentUser = null;
+
+    _loginLockTimer?.cancel();
+    _loginLockTimer = null;
+    _loginLockSecondsRemaining = 0;
+
+    _loginError = null;
+    _errorStatusCode = null;
+
+    notifyListeners();
+  }
 
   AuthStatus _status = AuthStatus.initial;
 
@@ -211,7 +245,9 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       if (OfflineMobile.enabled) {
-        final localUser = await OfflineMobile.instance.restore(ApiConfig.baseUrl);
+        final localUser = await OfflineMobile.instance.restore(
+          ApiConfig.baseUrl,
+        );
         if (localUser != null) {
           _currentUser = localUser;
           // This marker is only for the local workspace; never sent to the API.
@@ -786,7 +822,8 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> expireSession() async {
-    if (OfflineMobile.enabled && _currentUser?.isUser == true &&
+    if (OfflineMobile.enabled &&
+        _currentUser?.isUser == true &&
         OfflineMobile.instance.cachedUser != null) {
       // Server token expiry must not remove a separately unlocked local workspace.
       _token = 'offline-local';

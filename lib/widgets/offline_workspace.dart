@@ -1,5 +1,3 @@
-import '../services/completion_notifications.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,201 +5,286 @@ import 'package:provider/provider.dart';
 
 import '../providers/app_providers.dart';
 import '../services/offline_mobile.dart';
+import '../services/mobile_sync.dart';
 
 class OfflineWorkspace extends StatefulWidget {
   const OfflineWorkspace({super.key, required this.child});
+
   final Widget child;
+
   @override
   State<OfflineWorkspace> createState() => _OfflineWorkspaceState();
 }
 
 class _OfflineWorkspaceState extends State<OfflineWorkspace>
     with WidgetsBindingObserver {
-  bool _busy = false;
-  String? _error;
+  final _sync = MobileSyncService();
+  Timer? _syncTimer;
+  bool _foreground = true;
+  Object? _lastUser;
+  String? _lastToken;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    if (OfflineMobile.enabled) {
+      WidgetsBinding.instance.addObserver(this);
+      OfflineMobile.instance.unlocked.addListener(_scheduleSync);
+      OfflineMobile.instance.recordsChanged.addListener(_scheduleSync);
+      _syncTimer = Timer.periodic(const Duration(seconds: 30), (_) => _trySync());
+    }
   }
 
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final auth = context.watch<AuthProvider>();
+    if (!identical(_lastUser, auth.currentUser) || _lastToken != auth.token) {
+      _lastUser = auth.currentUser;
+      _lastToken = auth.token;
+      _scheduleSync();
+    }
+  }
+
+  void _scheduleSync() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _trySync());
+  }
+
+  void _trySync() {
+    if (!mounted || !_foreground || !OfflineMobile.enabled) return;
+    final auth = context.read<AuthProvider>();
+    if (auth.isAuthenticated && auth.isUser && OfflineMobile.instance.unlocked.value) {
+      unawaited(_sync.synchronize());
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!OfflineMobile.enabled ||
-        OfflineMobile.instance.authenticating ||
-        CompletionNotifications.requestingPermission) {
-      return;
-    }
-    // Camera/gallery are trusted external activities initiated by this app.
-    // Keep the current image-selection route alive while they return.
-    if (context.read<ImageSelectionProvider>().loading) return;
-    if (context.read<AuthProvider>().isUser &&
-        (state == AppLifecycleState.inactive ||
-            state == AppLifecycleState.paused ||
-            state == AppLifecycleState.hidden)) {
-      unawaited(OfflineMobile.instance.lock().catchError((Object _) {}));
-    }
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) _scheduleSync();
   }
 
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    if (OfflineMobile.enabled) {
+      WidgetsBinding.instance.removeObserver(this);
+      OfflineMobile.instance.unlocked.removeListener(_scheduleSync);
+      OfflineMobile.instance.recordsChanged.removeListener(_scheduleSync);
+    }
+    _sync.dispose();
+    super.dispose();
+  }
+
+  bool _busy = false;
+  String? _error;
+
+  // Authentication is handled when the offline account is restored
+  // or enrolled. Switching applications does not lock this session.
+
   Future<void> _unlock() async {
-    if (_busy) return;
+    if (_busy) {
+      return;
+    }
+
     setState(() {
       _busy = true;
       _error = null;
     });
+
     try {
       await OfflineMobile.instance.unlock();
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error = 'Unlock was cancelled or unavailable. Try again.',
-        );
+        setState(() {
+          _error = 'Unlock was cancelled or unavailable. Try again.';
+        });
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+        });
+      }
     }
+  }
+
+  Future<void> _logout() async {
+    if (_busy) {
+      return;
+    }
+
+    final auth = context.read<AuthProvider>();
+
+    context.read<ImageSelectionProvider>().removeImage();
+    context.read<ClassificationProvider>().reset();
+    context.read<HistoryProvider>().reset();
+    context.read<AdminProvider>().reset();
+
+    await auth.logout();
+  }
+
+  Future<void> _checkModels() async {
+    try {
+      final report = await OfflineMobile.instance.selfTest();
+
+      if (!mounted) {
+        return;
+      }
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('Offline model check'),
+            content: SingleChildScrollView(
+              child: SelectableText(report.toString()),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                },
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  Widget _buildLockedScreen(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Material(
+      color: theme.scaffoldBackgroundColor,
+      child: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock_outline, size: 48, color: colors.primary),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Unlock AbakaScan',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Use your phone screen lock to continue. '
+                    'No Internet is needed.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: colors.error),
+                      ),
+                    ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: _busy ? null : _unlock,
+                    child: Text(_busy ? 'Unlocking…' : 'Unlock'),
+                  ),
+                  TextButton(
+                    onPressed: _busy ? null : _logout,
+                    child: const Text('Log out'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWorkspace(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Column(
+      children: [
+        Material(
+          color: colors.primaryContainer,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.offline_bolt_outlined,
+                    size: 16,
+                    color: colors.onPrimaryContainer,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: ValueListenableBuilder<MobileSyncStatus>(
+                      valueListenable: _sync.status,
+                      builder: (context, sync, _) => Text(
+                        sync.message,
+                        style: TextStyle(
+                          color: colors.onPrimaryContainer,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Check offline models',
+                    visualDensity: VisualDensity.compact,
+                    color: colors.onPrimaryContainer,
+                    icon: const Icon(Icons.fact_check_outlined, size: 18),
+                    onPressed: _checkModels,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: widget.child),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    if (!OfflineMobile.enabled || !auth.isUser) return widget.child;
+
+    if (!OfflineMobile.enabled || !auth.isUser) {
+      return widget.child;
+    }
+
     return ValueListenableBuilder<bool>(
       valueListenable: OfflineMobile.instance.unlocked,
       builder: (context, unlocked, _) {
-        Widget lockedScreen() {
-          return Material(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.lock_outline, size: 48),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Unlock AbakaScan',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Use your phone screen lock to continue. No Internet is needed.',
-                          textAlign: TextAlign.center,
-                        ),
-                        if (_error != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Text(_error!),
-                          ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: _busy ? null : _unlock,
-                          child: Text(_busy ? 'Unlocking…' : 'Unlock'),
-                        ),
-                        TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () async {
-                                  context
-                                      .read<ImageSelectionProvider>()
-                                      .removeImage();
-                                  context
-                                      .read<ClassificationProvider>()
-                                      .reset();
-                                  context.read<HistoryProvider>().reset();
-                                  context.read<AdminProvider>().reset();
-                                  await auth.logout();
-                                },
-                          child: const Text('Log out'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        }
-
-        final workspace = Column(
-          children: [
-            Material(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.offline_bolt_outlined, size: 16),
-                      const SizedBox(width: 6),
-                      const Expanded(
-                        child: Text(
-                          'Offline workspace · Saved on this phone',
-                          style: TextStyle(fontSize: 11),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Check offline models',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.fact_check_outlined, size: 18),
-                        onPressed: () async {
-                          try {
-                            final report = await OfflineMobile.instance
-                                .selfTest();
-                            if (context.mounted) {
-                              showDialog<void>(
-                                context: context,
-                                builder: (_) => AlertDialog(
-                                  title: const Text('Offline model check'),
-                                  content: SelectableText(report.toString()),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(context),
-                                      child: const Text('Close'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(e.toString())),
-                              );
-                            }
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Expanded(child: widget.child),
-          ],
-        );
         return Stack(
           fit: StackFit.expand,
           children: [
-            Offstage(offstage: !unlocked, child: workspace),
-            if (!unlocked) Positioned.fill(child: lockedScreen()),
+            Offstage(offstage: !unlocked, child: _buildWorkspace(context)),
+            if (!unlocked) Positioned.fill(child: _buildLockedScreen(context)),
           ],
         );
       },

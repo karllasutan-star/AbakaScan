@@ -14,6 +14,7 @@ from app.routes.admin import router as admin_router
 from app.routes.auth import router as auth_router
 from app.routes.classifications import router as classifications_router
 from app.routes.profile import router as profile_router
+from app.routes.mobile_sync import router as mobile_sync_router
 from app.services.account_cleanup_service import (
     cleanup_expired_unverified_accounts,
 )
@@ -104,6 +105,7 @@ app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(classifications_router)
 app.include_router(admin_router)
+app.include_router(mobile_sync_router)
 
 
 @app.get("/")

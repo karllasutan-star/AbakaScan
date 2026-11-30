@@ -136,6 +136,9 @@ class ProfileScreen extends StatelessWidget {
             email: email,
             accountRole: accountRole,
             compact: true,
+            onLogout: () {
+              _logout(context);
+            },
           ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: 3,
@@ -206,8 +209,6 @@ class _MobileProfileHeader extends StatelessWidget
           height: kToolbarHeight,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              // Avoid laying out toolbar controls during a transient,
-              // extremely narrow frame while the viewport changes.
               if (constraints.maxWidth < 96) {
                 return const SizedBox.shrink();
               }
@@ -285,12 +286,14 @@ class _ProfileBody extends StatelessWidget {
     required this.email,
     required this.accountRole,
     this.compact = false,
+    this.onLogout,
   });
 
   final String fullName;
   final String email;
   final String accountRole;
   final bool compact;
+  final VoidCallback? onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -309,13 +312,16 @@ class _ProfileBody extends StatelessWidget {
             children: [
               if (!compact) const _DesktopHeader(),
               if (!compact) const SizedBox(height: 22),
+
               _ProfileHero(
                 fullName: fullName,
                 email: email,
                 accountRole: accountRole,
                 compact: compact,
               ),
+
               const SizedBox(height: 18),
+
               LayoutBuilder(
                 builder: (context, constraints) {
                   final stacked = constraints.maxWidth < 760;
@@ -344,6 +350,35 @@ class _ProfileBody extends StatelessWidget {
                   );
                 },
               ),
+
+              if (compact && onLogout != null) ...[
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: onLogout,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primaryDark,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 54),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    icon: const Icon(Icons.logout_rounded, size: 21),
+                    label: const Text('Log Out'),
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 30),
             ],
           ),

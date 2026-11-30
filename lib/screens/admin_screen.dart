@@ -590,111 +590,119 @@ class _AdminHero extends StatelessWidget {
 
   final int totalAccounts;
   final int totalClassifications;
-
   final Future<void> Function() onCreateAdmin;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: 230,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/images/abakascan_auth_hero.png',
-            fit: BoxFit.cover,
-          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final narrow = constraints.maxWidth < 704 || textScale > 1.3;
 
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color(0xF60F3D2E),
-                  Color(0xDC0F3D2E),
-                  Color(0x700F3D2E),
-                  Color(0x220F3D2E),
-                ],
+        final content = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: _Brand(),
+            ),
+            const SizedBox(height: 26),
+            Text(
+              'System intelligence\nat a glance.',
+              style: AppTypography.pageTitle.copyWith(
+                color: Colors.white,
+                fontSize: narrow ? 26 : 31,
+                height: 1.04,
               ),
             ),
-          ),
-
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(painter: _FiberLinePainter()),
+            const SizedBox(height: 9),
+            Text(
+              '$totalAccounts accounts \u2022 '
+              '$totalClassifications classifications',
+              style: AppTypography.bodySecondary.copyWith(
+                color: Colors.white.withValues(alpha: 0.75),
+              ),
             ),
+          ],
+        );
+
+        final action = FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.fiberBeige,
+            foregroundColor: AppColors.primaryDark,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           ),
+          onPressed: onCreateAdmin,
+          icon: const Icon(Icons.person_add_alt_1_outlined),
+          label: const Text(
+            'Create Administrator',
+            textAlign: TextAlign.center,
+          ),
+        );
 
-          Padding(
-            padding: const EdgeInsets.all(22),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final narrow = constraints.maxWidth < 660;
-
-                final content = Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const _Brand(),
-
-                    const SizedBox(height: 26),
-
-                    Text(
-                      'System intelligence\nat a glance.',
-                      style: AppTypography.pageTitle.copyWith(
-                        color: Colors.white,
-                        fontSize: narrow ? 26 : 31,
-                        height: 1.04,
-                      ),
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/abakascan_auth_hero.png',
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Color(0xF60F3D2E),
+                        Color(0xDC0F3D2E),
+                        Color(0x700F3D2E),
+                        Color(0x220F3D2E),
+                      ],
                     ),
-
-                    const SizedBox(height: 9),
-
-                    Text(
-                      '$totalAccounts accounts • '
-                      '$totalClassifications classifications',
-                      style: AppTypography.bodySecondary.copyWith(
-                        color: Colors.white.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  ],
-                );
-
-                final action = FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.fiberBeige,
-                    foregroundColor: AppColors.primaryDark,
                   ),
-                  onPressed: onCreateAdmin,
-                  icon: const Icon(Icons.person_add_alt_1_outlined),
-                  label: const Text('Create Administrator'),
-                );
-
-                if (narrow) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: content),
-                      SizedBox(width: double.infinity, child: action),
-                    ],
-                  );
-                }
-
-                return Row(
-                  children: [
-                    Expanded(child: content),
-                    action,
-                  ],
-                );
-              },
-            ),
+                ),
+              ),
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _FiberLinePainter()),
+                ),
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 230),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: narrow
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              content,
+                              const SizedBox(height: 24),
+                              SizedBox(width: double.infinity, child: action),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(child: content),
+                              const SizedBox(width: 24),
+                              action,
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -1220,7 +1228,6 @@ class _AccountCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-
     final displayName = user.fullName.trim().isEmpty
         ? 'Unnamed account'
         : user.fullName;
@@ -1234,9 +1241,11 @@ class _AccountCard extends StatelessWidget {
         border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 46,
@@ -1252,11 +1261,10 @@ class _AccountCard extends StatelessWidget {
                   color: colors.primary,
                 ),
               ),
-
               const SizedBox(width: 12),
-
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -1265,38 +1273,31 @@ class _AccountCard extends StatelessWidget {
                         color: colors.onSurface,
                       ),
                     ),
-
-                    const SizedBox(height: 3),
-
-                    Text(
-                      user.email.trim().isEmpty
-                          ? 'No email available'
-                          : user.email,
-                      style: AppTypography.caption.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                    const SizedBox(height: 6),
+                    _RoleBadge(
+                      role: user.accountRoleLabel,
+                      admin: user.isAdmin,
                     ),
                   ],
                 ),
               ),
-
-              _RoleBadge(role: user.accountRoleLabel, admin: user.isAdmin),
             ],
           ),
-
+          const SizedBox(height: 12),
+          Text(
+            user.email.trim().isEmpty ? 'No email available' : user.email,
+            style: AppTypography.caption.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 15),
-
           const Divider(),
-
           const SizedBox(height: 10),
-
           _AccountDetail(
             label: 'Stakeholder Role',
             value: user.stakeholderDisplayName ?? 'Not applicable',
           ),
-
-          const SizedBox(height: 9),
-
+          const SizedBox(height: 14),
           _AccountDetail(
             label: 'Created',
             value: user.createdAt == null
@@ -1347,23 +1348,18 @@ class _AccountDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Row(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 125,
-          child: Text(
-            label,
-            style: AppTypography.caption.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
+        Text(
+          label,
+          style: AppTypography.caption.copyWith(color: colors.onSurfaceVariant),
         ),
-        Expanded(
-          child: Text(
-            value,
-            style: AppTypography.body.copyWith(color: colors.onSurface),
-          ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: AppTypography.body.copyWith(color: colors.onSurface),
         ),
       ],
     );
@@ -1873,12 +1869,17 @@ class _MetaItem extends StatelessWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 14, color: colors.onSurfaceVariant),
         const SizedBox(width: 5),
-        Text(
-          text,
-          style: AppTypography.caption.copyWith(color: colors.onSurfaceVariant),
+        Flexible(
+          child: Text(
+            text,
+            style: AppTypography.caption.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
         ),
       ],
     );

@@ -1,5 +1,6 @@
 import '../services/completion_notifications.dart';
 import '../widgets/offline_workspace.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +16,7 @@ import '../screens/not_found_screen.dart';
 import '../screens/public_home_screen.dart';
 import '../services/api_services.dart';
 import 'theme.dart';
+import '../widgets/server_address_access.dart';
 
 class AppRoutes {
   const AppRoutes._();
@@ -30,7 +32,9 @@ class AppRoutes {
 }
 
 class AbakaScanApp extends StatefulWidget {
-  const AbakaScanApp({super.key});
+  const AbakaScanApp({super.key, this.showLoginOnStartup = false});
+
+  final bool showLoginOnStartup;
 
   @override
   State<AbakaScanApp> createState() => _AbakaScanAppState();
@@ -130,8 +134,15 @@ class _AbakaScanAppState extends State<AbakaScanApp> {
                 darkTheme: AppTheme.darkTheme,
                 themeMode: appearanceProvider.themeMode,
 
-                builder: (context, child) => OfflineWorkspace(child: child ?? const SizedBox.shrink()),
-                home: const _AuthGate(),
+                builder: (context, child) => OfflineWorkspace(
+                  child: ServerAddressAccess(
+                    navigatorKey: _navigatorKey,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
+                home: _AuthGate(
+                  showLoginWhenSignedOut: widget.showLoginOnStartup,
+                ),
                 onGenerateRoute: _generateRoute,
                 onUnknownRoute: _unknownRoute,
               );

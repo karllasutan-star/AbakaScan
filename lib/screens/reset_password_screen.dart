@@ -22,6 +22,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _obscureNewPassword = true;
   bool _obscureConfirmPassword = true;
 
+  static const _inputStyle = TextStyle(
+    color: AppColors.textPrimary,
+    fontSize: 16,
+  );
+
   @override
   void dispose() {
     _otpController.dispose();
@@ -52,7 +57,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: Text('Password reset successfully.')),
+        const SnackBar(
+          backgroundColor: AppColors.primaryDark,
+          content: Text(
+            'Password reset successfully.',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
       );
 
     Navigator.of(context).pop(true);
@@ -62,7 +73,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     FocusScope.of(context).unfocus();
 
     final authProvider = context.read<AuthProvider>();
-
     final email = authProvider.pendingPasswordResetEmail?.trim() ?? '';
 
     if (email.isEmpty) {
@@ -78,7 +88,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: Text('A new password reset code was sent.')),
+        const SnackBar(
+          backgroundColor: AppColors.primaryDark,
+          content: Text(
+            'A new password reset code was sent.',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
       );
   }
 
@@ -90,14 +106,23 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
     final compact = MediaQuery.sizeOf(context).width < 600;
 
+    final linkStyle = TextButton.styleFrom(
+      foregroundColor: AppColors.primaryDark,
+      disabledForegroundColor: AppColors.textSecondary,
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    );
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
         surfaceTintColor: AppColors.background,
+        foregroundColor: AppColors.primaryDark,
         elevation: 0,
         leading: IconButton(
           tooltip: 'Back',
+          color: AppColors.primaryDark,
+          disabledColor: AppColors.textSecondary,
           onPressed: authProvider.resetPasswordLoading
               ? null
               : () {
@@ -105,7 +130,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 },
           icon: const Icon(Icons.arrow_back_rounded),
         ),
-        title: const Text('Reset Password', style: AppTypography.cardTitle),
+        title: Text(
+          'Reset Password',
+          style: AppTypography.cardTitle.copyWith(color: AppColors.textPrimary),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -131,13 +159,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const _ResetIcon(),
-
                         const SizedBox(height: 20),
 
                         Text(
                           'Create a new password',
                           textAlign: TextAlign.center,
                           style: AppTypography.pageTitle.copyWith(
+                            color: AppColors.textPrimary,
                             fontSize: compact ? 27 : 32,
                           ),
                         ),
@@ -149,7 +177,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                               ? 'Enter the verification code sent to your email.'
                               : 'Enter the 6-digit code sent to $email.',
                           textAlign: TextAlign.center,
-                          style: AppTypography.bodySecondary,
+                          style: AppTypography.bodySecondary.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
 
                         const SizedBox(height: 30),
@@ -157,6 +187,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         TextFormField(
                           controller: _otpController,
                           enabled: !authProvider.resetPasswordLoading,
+                          style: _inputStyle,
+                          cursorColor: AppColors.primaryDark,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.next,
                           maxLength: 6,
@@ -187,6 +219,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         TextFormField(
                           controller: _newPasswordController,
                           enabled: !authProvider.resetPasswordLoading,
+                          style: _inputStyle,
+                          cursorColor: AppColors.primaryDark,
                           obscureText: _obscureNewPassword,
                           textInputAction: TextInputAction.next,
                           autofillHints: const [AutofillHints.newPassword],
@@ -194,6 +228,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                             hint: 'New Password',
                             prefix: Icons.lock_outline,
                             suffix: IconButton(
+                              color: AppColors.textSecondary,
                               tooltip: _obscureNewPassword
                                   ? 'Show password'
                                   : 'Hide password',
@@ -227,6 +262,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         TextFormField(
                           controller: _confirmPasswordController,
                           enabled: !authProvider.resetPasswordLoading,
+                          style: _inputStyle,
+                          cursorColor: AppColors.primaryDark,
                           obscureText: _obscureConfirmPassword,
                           textInputAction: TextInputAction.done,
                           autofillHints: const [AutofillHints.newPassword],
@@ -239,6 +276,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                             hint: 'Confirm New Password',
                             prefix: Icons.lock_outline,
                             suffix: IconButton(
+                              color: AppColors.textSecondary,
                               tooltip: _obscureConfirmPassword
                                   ? 'Show password'
                                   : 'Hide password',
@@ -287,6 +325,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                             style: FilledButton.styleFrom(
                               backgroundColor: AppColors.primaryDark,
                               foregroundColor: Colors.white,
+                              disabledBackgroundColor: AppColors.primaryDark
+                                  .withValues(alpha: 0.65),
+                              disabledForegroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(11),
                               ),
@@ -312,6 +353,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         const SizedBox(height: 12),
 
                         TextButton(
+                          style: linkStyle,
                           onPressed:
                               authProvider.forgotPasswordLoading ||
                                   authProvider.resetPasswordLoading
@@ -325,6 +367,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         const SizedBox(height: 4),
 
                         TextButton.icon(
+                          style: linkStyle,
                           onPressed: authProvider.resetPasswordLoading
                               ? null
                               : () {
@@ -413,20 +456,26 @@ InputDecoration _decoration({
   required IconData prefix,
   Widget? suffix,
 }) {
+  final border = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(11),
+    borderSide: const BorderSide(color: AppColors.border),
+  );
+
   return InputDecoration(
     hintText: hint,
-    prefixIcon: Icon(prefix),
+    hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 16),
+    prefixIcon: Icon(prefix, color: AppColors.textSecondary),
     suffixIcon: suffix,
+    prefixIconColor: AppColors.textSecondary,
+    suffixIconColor: AppColors.textSecondary,
     filled: true,
-    fillColor: AppColors.background,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(11),
-      borderSide: const BorderSide(color: AppColors.border),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(11),
-      borderSide: const BorderSide(color: AppColors.border),
-    ),
+    fillColor: AppColors.surface,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 17),
+    errorStyle: const TextStyle(color: AppColors.error, fontSize: 13),
+    errorMaxLines: 3,
+    border: border,
+    enabledBorder: border,
+    disabledBorder: border,
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(11),
       borderSide: const BorderSide(color: AppColors.primaryDark, width: 1.5),

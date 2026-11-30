@@ -50,7 +50,16 @@ class MainActivity : FlutterActivity() {
                         // A classification is authorized when submitted, with its owner captured.
                         // Let that job finish if the phone locks; other reads stay locked.
                         if (call.method != "classify") check(owner == account) { "The workspace was locked." }
+                        if (call.method in setOf("syncPending", "syncImage", "syncAcknowledge")) {
+                            check(call.argument<String>("expectedOwner") == account) { "The sync account changed. Retry after signing in." }
+                        }
                         val response: Any? = when (call.method) {
+                            "syncPending" -> store.pendingSync(account)
+                            "syncImage" -> store.image(account, call.argument<String>("id")!!, true)
+                            "syncAcknowledge" -> store.acknowledgeSync(
+                                account, call.argument<String>("id")!!,
+                                call.argument<String>("syncId")!!, call.argument<String>("serverId")!!
+                            )
                             "selfTest" -> engine.selfTest()
                             "history" -> store.history(account)
                             "get" -> store.get(account,call.argument<String>("id")!!)

@@ -1,4 +1,5 @@
 import '../widgets/classification_image.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
@@ -83,9 +84,13 @@ class _ClassificationDetailsScreenState
 
           title: const Text('Delete Classification?'),
 
-          content: const Text(
-            'This classification record will be permanently removed '
-            'from your history. This action cannot be undone.',
+          content: Text(
+            widget.record.id.startsWith('local-')
+                ? 'This deletes the copy saved on this phone. '
+                      'A copy already uploaded or currently being uploaded '
+                      'will remain in your web history and administrator records.'
+                : 'This classification record will be permanently removed '
+                      'from your history. This action cannot be undone.',
 
             textAlign: TextAlign.center,
           ),

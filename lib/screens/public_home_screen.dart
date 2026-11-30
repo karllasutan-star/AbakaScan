@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/link.dart';
 
@@ -5,8 +6,10 @@ import '../app/theme.dart';
 
 // Enable the button only after publishing an APK release asset.
 const _androidApkUrl = String.fromEnvironment('ANDROID_APK_URL');
+
 Uri? get _androidDownloadUri {
   final uri = Uri.tryParse(_androidApkUrl.trim());
+
   return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty
       ? uri
       : null;
@@ -21,9 +24,7 @@ class PublicHomeScreen extends StatefulWidget {
 
 class _PublicHomeScreenState extends State<PublicHomeScreen> {
   final ScrollController _scrollController = ScrollController();
-
   final GlobalKey _howItWorksKey = GlobalKey();
-
   final GlobalKey _featuresKey = GlobalKey();
 
   bool _showBackToTop = false;
@@ -31,16 +32,13 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
   @override
   void initState() {
     super.initState();
-
     _scrollController.addListener(_handleScroll);
   }
 
   @override
   void dispose() {
     _scrollController.removeListener(_handleScroll);
-
     _scrollController.dispose();
-
     super.dispose();
   }
 
@@ -125,6 +123,12 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            // A minimized window or an intermediate resize can provide an
+            // extremely small viewport. Wait until the navbar can fit.
+            if (constraints.maxWidth < 100 || constraints.maxHeight < 100) {
+              return const SizedBox.shrink();
+            }
+
             final desktop = constraints.maxWidth >= AppBreakpoints.desktop;
 
             return Column(
@@ -138,7 +142,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                   onLogin: _openLogin,
                   onRegister: _openRegister,
                 ),
-
                 Expanded(
                   child: Stack(
                     children: [
@@ -150,29 +153,20 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                               onGetStarted: _openRegister,
                               onHowItWorks: _scrollToHowItWorks,
                             ),
-
                             _SystemIntroduction(key: _featuresKey),
-
                             _HowItWorksSection(key: _howItWorksKey),
-
                             _AnalysisCallToAction(onAnalyze: _openClassify),
-
                             const _WhyAbakaScanSection(),
-
                             const _PlatformSection(),
-
-                            const _AndroidDownloadSection(),
-
+                            if (kIsWeb) const _AndroidDownloadSection(),
                             _FinalCallToAction(
                               onRegister: _openRegister,
                               onLogin: _openLogin,
                             ),
-
                             const _PublicFooter(),
                           ],
                         ),
                       ),
-
                       if (_showBackToTop)
                         Positioned(
                           right: 22,
@@ -254,24 +248,15 @@ class _PublicNavbar extends StatelessWidget {
                   child: _BrandLogo(darkText: true),
                 ),
               ),
-
               const Spacer(),
-
               if (desktop) ...[
                 _NavTextButton(label: 'Home', onPressed: onHome),
-
                 _NavTextButton(label: 'Features', onPressed: onFeatures),
-
                 _NavTextButton(label: 'How It Works', onPressed: onHowItWorks),
-
                 _NavTextButton(label: 'About', onPressed: onAbout),
-
                 const SizedBox(width: AppSpacing.md),
-
                 OutlinedButton(onPressed: onLogin, child: const Text('Log In')),
-
                 const SizedBox(width: AppSpacing.sm),
-
                 FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primaryDark,
@@ -288,23 +273,18 @@ class _PublicNavbar extends StatelessWidget {
                       case _PublicMenuAction.home:
                         onHome();
                         break;
-
                       case _PublicMenuAction.features:
                         onFeatures();
                         break;
-
                       case _PublicMenuAction.howItWorks:
                         onHowItWorks();
                         break;
-
                       case _PublicMenuAction.about:
                         onAbout();
                         break;
-
                       case _PublicMenuAction.login:
                         onLogin();
                         break;
-
                       case _PublicMenuAction.register:
                         onRegister();
                         break;
@@ -319,7 +299,6 @@ class _PublicNavbar extends StatelessWidget {
                           label: 'Home',
                         ),
                       ),
-
                       PopupMenuItem(
                         value: _PublicMenuAction.features,
                         child: _MenuItemContent(
@@ -327,7 +306,6 @@ class _PublicNavbar extends StatelessWidget {
                           label: 'Features',
                         ),
                       ),
-
                       PopupMenuItem(
                         value: _PublicMenuAction.howItWorks,
                         child: _MenuItemContent(
@@ -335,7 +313,6 @@ class _PublicNavbar extends StatelessWidget {
                           label: 'How It Works',
                         ),
                       ),
-
                       PopupMenuItem(
                         value: _PublicMenuAction.about,
                         child: _MenuItemContent(
@@ -343,9 +320,7 @@ class _PublicNavbar extends StatelessWidget {
                           label: 'About',
                         ),
                       ),
-
                       PopupMenuDivider(),
-
                       PopupMenuItem(
                         value: _PublicMenuAction.login,
                         child: _MenuItemContent(
@@ -353,7 +328,6 @@ class _PublicNavbar extends StatelessWidget {
                           label: 'Log In',
                         ),
                       ),
-
                       PopupMenuItem(
                         value: _PublicMenuAction.register,
                         child: _MenuItemContent(
@@ -406,9 +380,7 @@ class _MenuItemContent extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 19, color: AppColors.primary),
-
         const SizedBox(width: AppSpacing.sm),
-
         Text(label),
       ],
     );
@@ -437,7 +409,6 @@ class _HeroSection extends StatelessWidget {
               child: CustomPaint(painter: _LandingFiberPainter()),
             ),
           ),
-
           Positioned(
             right: -150,
             top: -180,
@@ -450,7 +421,6 @@ class _HeroSection extends StatelessWidget {
               ),
             ),
           ),
-
           Positioned(
             left: -170,
             bottom: -240,
@@ -463,7 +433,6 @@ class _HeroSection extends StatelessWidget {
               ),
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
@@ -523,9 +492,7 @@ class _HeroDesktopLayout extends StatelessWidget {
             onHowItWorks: parent.onHowItWorks,
           ),
         ),
-
         const SizedBox(width: 64),
-
         const Expanded(flex: 8, child: _HeroFiberVisual()),
       ],
     );
@@ -559,9 +526,7 @@ class _HeroContent extends StatelessWidget {
             height: 1.4,
           ),
         ),
-
         const SizedBox(height: AppSpacing.lg),
-
         Text(
           'See the quality\nin every fiber.',
           style: AppTypography.displayLarge.copyWith(
@@ -571,9 +536,7 @@ class _HeroContent extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-
         const SizedBox(height: AppSpacing.xl),
-
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: Text(
@@ -585,9 +548,7 @@ class _HeroContent extends StatelessWidget {
             ),
           ),
         ),
-
         const SizedBox(height: 34),
-
         Wrap(
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.md,
@@ -605,7 +566,6 @@ class _HeroContent extends StatelessWidget {
               icon: const Icon(Icons.arrow_forward_rounded),
               label: const Text('Get Started'),
             ),
-
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.background,
@@ -621,20 +581,16 @@ class _HeroContent extends StatelessWidget {
               icon: const Icon(Icons.south_rounded),
               label: const Text('Explore How It Works'),
             ),
-            const _ApkDownloadButton(onDark: true),
+            if (kIsWeb) const _ApkDownloadButton(onDark: true),
           ],
         ),
-
         const SizedBox(height: AppSpacing.xxl),
-
         const Wrap(
           spacing: 24,
           runSpacing: 14,
           children: [
             _HeroFeature(icon: Icons.image_outlined, text: 'Image-based'),
-
             _HeroFeature(icon: Icons.memory_outlined, text: 'Machine learning'),
-
             _HeroFeature(icon: Icons.devices_outlined, text: 'Web + mobile'),
           ],
         ),
@@ -655,9 +611,7 @@ class _HeroFeature extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 17, color: AppColors.fiberBeige),
-
         const SizedBox(width: 7),
-
         Text(
           text,
           style: AppTypography.caption.copyWith(
@@ -700,7 +654,6 @@ class _HeroFiberVisual extends StatelessWidget {
             const Positioned.fill(
               child: CustomPaint(painter: _FiberBundlePainter()),
             ),
-
             Positioned(
               left: 24,
               top: 24,
@@ -723,7 +676,6 @@ class _HeroFiberVisual extends StatelessWidget {
                 ),
               ),
             ),
-
             Positioned(
               right: 28,
               bottom: 34,
@@ -737,18 +689,14 @@ class _HeroFiberVisual extends StatelessWidget {
                       Icons.image_search_outlined,
                       color: AppColors.primaryDark,
                     ),
-
                     const SizedBox(height: AppSpacing.sm),
-
                     Text(
                       'Image Analysis',
                       style: AppTypography.cardTitle.copyWith(
                         color: AppColors.primaryDark,
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
                     Text(
                       'Fiber patterns become classification information.',
                       style: AppTypography.caption.copyWith(
@@ -760,7 +708,6 @@ class _HeroFiberVisual extends StatelessWidget {
                 ),
               ),
             ),
-
             const Positioned(
               left: 30,
               bottom: 34,
@@ -796,9 +743,7 @@ class _SystemIntroduction extends StatelessWidget {
             title: 'A focused workflow built around the fiber image.',
             description: 'ABAKASCAN keeps the interaction simple while image preparation and machine-learning analysis happen behind the interface.',
           ),
-
           const SizedBox(height: 46),
-
           LayoutBuilder(
             builder: (context, constraints) {
               const cards = [
@@ -828,8 +773,6 @@ class _SystemIntroduction extends StatelessWidget {
                 ),
               ];
 
-              // MOBILE
-              // Let each card use its natural height.
               if (constraints.maxWidth < 650) {
                 return Column(
                   children: [
@@ -842,8 +785,6 @@ class _SystemIntroduction extends StatelessWidget {
                 );
               }
 
-              // TABLET
-              // Every grid item is exactly the same height.
               if (constraints.maxWidth < 1000) {
                 return GridView.count(
                   crossAxisCount: 2,
@@ -856,9 +797,6 @@ class _SystemIntroduction extends StatelessWidget {
                 );
               }
 
-              // DESKTOP
-              // Give the entire row one fixed height so
-              // every card stretches to exactly the same size.
               return SizedBox(
                 height: 260,
                 child: Row(
@@ -902,9 +840,7 @@ class _HowItWorksSection extends StatelessWidget {
               title: 'From image to classification in four steps.',
               description: 'The same core process is shared between the web and mobile experience.',
             ),
-
             const SizedBox(height: 52),
-
             LayoutBuilder(
               builder: (context, constraints) {
                 const steps = [
@@ -914,21 +850,18 @@ class _HowItWorksSection extends StatelessWidget {
                     title: 'Provide the Fiber Image',
                     description: 'Upload an existing image or capture one using a supported mobile device.',
                   ),
-
                   _WorkflowCard(
                     number: '02',
                     icon: Icons.visibility_outlined,
                     title: 'Review Before Submission',
                     description: 'Check the selected image and replace or retake it when necessary.',
                   ),
-
                   _WorkflowCard(
                     number: '03',
                     icon: Icons.document_scanner_outlined,
                     title: 'Run Classification',
                     description: 'Submit the image to the ABAKASCAN classification workflow.',
                   ),
-
                   _WorkflowCard(
                     number: '04',
                     icon: Icons.analytics_outlined,
@@ -942,7 +875,6 @@ class _HowItWorksSection extends StatelessWidget {
                     children: [
                       for (var index = 0; index < steps.length; index++) ...[
                         steps[index],
-
                         if (index < steps.length - 1)
                           const SizedBox(height: AppSpacing.md),
                       ],
@@ -955,7 +887,6 @@ class _HowItWorksSection extends StatelessWidget {
                   children: [
                     for (var index = 0; index < steps.length; index++) ...[
                       Expanded(child: steps[index]),
-
                       if (index < steps.length - 1)
                         const Padding(
                           padding: EdgeInsets.only(top: 65),
@@ -1003,7 +934,6 @@ class _AnalysisCallToAction extends StatelessWidget {
                 child: CustomPaint(painter: _LandingFiberPainter(subtle: true)),
               ),
             ),
-
             LayoutBuilder(
               builder: (context, constraints) {
                 final compact = constraints.maxWidth < 720;
@@ -1019,9 +949,7 @@ class _AnalysisCallToAction extends StatelessWidget {
                         letterSpacing: 1.6,
                       ),
                     ),
-
                     const SizedBox(height: AppSpacing.sm),
-
                     Text(
                       'Start with a clear abaca fiber image.',
                       style: AppTypography.sectionTitle.copyWith(
@@ -1029,9 +957,7 @@ class _AnalysisCallToAction extends StatelessWidget {
                         fontSize: 27,
                       ),
                     ),
-
                     const SizedBox(height: AppSpacing.sm),
-
                     Text(
                       'Choose an image, review it, and continue into the classification workflow.',
                       style: AppTypography.bodySecondary.copyWith(
@@ -1060,9 +986,7 @@ class _AnalysisCallToAction extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       text,
-
                       const SizedBox(height: AppSpacing.lg),
-
                       button,
                     ],
                   );
@@ -1071,9 +995,7 @@ class _AnalysisCallToAction extends StatelessWidget {
                 return Row(
                   children: [
                     Expanded(child: text),
-
                     const SizedBox(width: AppSpacing.xl),
-
                     button,
                   ],
                 );
@@ -1109,25 +1031,19 @@ class _WhyAbakaScanSection extends StatelessWidget {
                 title: 'Agriculture meets computer vision.',
                 description: 'The project brings a focused image-classification workflow into a clean digital interface for abaca fiber analysis.',
               ),
-
               const SizedBox(height: AppSpacing.xl),
-
               const _BenefitItem(
                 icon: Icons.speed_outlined,
                 title: 'Focused Workflow',
                 description: 'Image selection, classification, results, and history stay within one consistent system.',
               ),
-
               const SizedBox(height: AppSpacing.md),
-
               const _BenefitItem(
                 icon: Icons.devices_outlined,
                 title: 'Responsive Access',
                 description: 'The same Flutter codebase adapts the experience across desktop, tablet, and mobile layouts.',
               ),
-
               const SizedBox(height: AppSpacing.md),
-
               const _BenefitItem(
                 icon: Icons.history_outlined,
                 title: 'Classification Records',
@@ -1149,9 +1065,7 @@ class _WhyAbakaScanSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(child: content),
-
               const SizedBox(width: 70),
-
               const Expanded(child: visual),
             ],
           );
@@ -1183,7 +1097,6 @@ class _AgricultureVisual extends StatelessWidget {
           const Positioned.fill(
             child: CustomPaint(painter: _LeafFieldPainter()),
           ),
-
           Positioned(
             left: 34,
             top: 34,
@@ -1201,7 +1114,6 @@ class _AgricultureVisual extends StatelessWidget {
               ),
             ),
           ),
-
           Positioned(
             left: 34,
             right: 34,
@@ -1224,16 +1136,12 @@ class _AgricultureVisual extends StatelessWidget {
                       letterSpacing: 1.5,
                     ),
                   ),
-
                   SizedBox(height: AppSpacing.sm),
-
                   Text(
                     'Designed around the fiber.',
                     style: AppTypography.sectionTitle,
                   ),
-
                   SizedBox(height: AppSpacing.sm),
-
                   Text(
                     'A visual language inspired by abaca leaves, natural fibers, and agricultural material.',
                     style: AppTypography.bodySecondary,
@@ -1270,9 +1178,7 @@ class _PlatformSection extends StatelessWidget {
               title: 'A responsive experience for different devices.',
               description: 'The interface keeps the same core workflow while adapting the interaction to the available screen and device capabilities.',
             ),
-
             const SizedBox(height: 44),
-
             LayoutBuilder(
               builder: (context, constraints) {
                 const web = _PlatformCard(
@@ -1295,9 +1201,7 @@ class _PlatformSection extends StatelessWidget {
                   return const Column(
                     children: [
                       web,
-
                       SizedBox(height: AppSpacing.md),
-
                       mobile,
                     ],
                   );
@@ -1307,9 +1211,7 @@ class _PlatformSection extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: web),
-
                     SizedBox(width: AppSpacing.md),
-
                     Expanded(child: mobile),
                   ],
                 );
@@ -1323,35 +1225,44 @@ class _PlatformSection extends StatelessWidget {
 }
 
 // ============================================================
-// FINAL CTA
+// APK DOWNLOAD
 // ============================================================
 
 class _ApkDownloadButton extends StatelessWidget {
   const _ApkDownloadButton({this.onDark = false});
+
   final bool onDark;
 
   @override
   Widget build(BuildContext context) {
+    if (!kIsWeb) {
+      return const SizedBox.shrink();
+    }
+
     final uri = _androidDownloadUri;
     final color = onDark ? AppColors.background : AppColors.primaryDark;
-    Widget button(VoidCallback? follow) => OutlinedButton.icon(
-      onPressed: follow,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: color,
-        disabledForegroundColor: color.withValues(alpha: 0.55),
-        side: BorderSide(color: color.withValues(alpha: 0.35)),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
-      ),
-      icon: const Icon(Icons.download_rounded),
-      label: const Text('Download Android APK'),
-    );
+
+    Widget button(VoidCallback? follow) {
+      return OutlinedButton.icon(
+        onPressed: follow,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: color,
+          disabledForegroundColor: color.withValues(alpha: 0.55),
+          side: BorderSide(color: color.withValues(alpha: 0.35)),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
+        ),
+        icon: const Icon(Icons.download_rounded),
+        label: const Text('Download Android APK'),
+      );
+    }
+
     if (uri == null) {
       return Tooltip(
         message: 'The Android download will be available here once published.',
         child: button(null),
       );
     }
-    // Link renders a real browser link and uses the platform launcher on Android.
+
     return Link(
       uri: uri,
       target: LinkTarget.blank,
@@ -1365,7 +1276,12 @@ class _AndroidDownloadSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!kIsWeb) {
+      return const SizedBox.shrink();
+    }
+
     final available = _androidDownloadUri != null;
+
     return Container(
       width: double.infinity,
       color: AppColors.primarySoft,
@@ -1374,14 +1290,26 @@ class _AndroidDownloadSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.android_rounded, color: AppColors.primary, size: 36),
+            const Icon(
+              Icons.android_rounded,
+              color: AppColors.primary,
+              size: 36,
+            ),
             const SizedBox(height: 16),
-            Text('Take AbakaScan with you.',
-              style: AppTypography.sectionTitle.copyWith(color: AppColors.primaryDark)),
+            Text(
+              'Take AbakaScan with you.',
+              style: AppTypography.sectionTitle.copyWith(
+                color: AppColors.primaryDark,
+              ),
+            ),
             const SizedBox(height: 12),
             const Text(
               'Install AbakaScan on your Android phone to analyze fiber images and keep your history on the device.',
-              style: TextStyle(color: AppColors.textPrimary, fontSize: 16, height: 1.6),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 16,
+                height: 1.6,
+              ),
             ),
             const SizedBox(height: 20),
             const _ApkDownloadButton(),
@@ -1390,7 +1318,11 @@ class _AndroidDownloadSection extends StatelessWidget {
               available
                   ? 'Android 7.0 or newer. Download the APK, open it from Downloads, and follow your phone’s installation prompts. Initial login and email verification require a connection to the AbakaScan server.'
                   : 'The Android download will be available here once published.',
-              style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, height: 1.6),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 14,
+                height: 1.6,
+              ),
             ),
           ],
         ),
@@ -1398,6 +1330,10 @@ class _AndroidDownloadSection extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// FINAL CTA
+// ============================================================
 
 class _FinalCallToAction extends StatelessWidget {
   const _FinalCallToAction({required this.onRegister, required this.onLogin});
@@ -1434,9 +1370,7 @@ class _FinalCallToAction extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-
                 const SizedBox(height: AppSpacing.md),
-
                 Text(
                   'Bring fiber classification into one digital workflow.',
                   style: AppTypography.sectionTitle.copyWith(
@@ -1444,9 +1378,7 @@ class _FinalCallToAction extends StatelessWidget {
                     fontSize: 29,
                   ),
                 ),
-
                 const SizedBox(height: AppSpacing.sm),
-
                 Text(
                   'Create an account or sign in to continue.',
                   style: AppTypography.bodySecondary.copyWith(
@@ -1468,7 +1400,6 @@ class _FinalCallToAction extends StatelessWidget {
                   onPressed: onRegister,
                   child: const Text('Create Account'),
                 ),
-
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.background,
@@ -1487,9 +1418,7 @@ class _FinalCallToAction extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   text,
-
                   const SizedBox(height: AppSpacing.lg),
-
                   actions,
                 ],
               );
@@ -1498,9 +1427,7 @@ class _FinalCallToAction extends StatelessWidget {
             return Row(
               children: [
                 Expanded(child: text),
-
                 const SizedBox(width: 50),
-
                 actions,
               ],
             );
@@ -1533,7 +1460,6 @@ class _PublicFooter extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < 620;
-
               final brand = const _FooterBrand();
 
               final description = Text(
@@ -1548,9 +1474,7 @@ class _PublicFooter extends StatelessWidget {
                 return Column(
                   children: [
                     brand,
-
                     const SizedBox(height: AppSpacing.md),
-
                     description,
                   ],
                 );
@@ -1625,9 +1549,7 @@ class _SectionHeading extends StatelessWidget {
             letterSpacing: 1.7,
           ),
         ),
-
         const SizedBox(height: AppSpacing.md),
-
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 780),
           child: Text(
@@ -1639,9 +1561,7 @@ class _SectionHeading extends StatelessWidget {
             ),
           ),
         ),
-
         const SizedBox(height: AppSpacing.md),
-
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: Text(
@@ -1702,9 +1622,7 @@ class _FeatureCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: AppColors.primary, size: 21),
               ),
-
               const Spacer(),
-
               Text(
                 number,
                 style: AppTypography.label.copyWith(
@@ -1715,13 +1633,9 @@ class _FeatureCard extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: AppSpacing.xl),
-
           Text(title, style: AppTypography.cardTitle.copyWith(fontSize: 18)),
-
           const SizedBox(height: AppSpacing.sm),
-
           Text(
             description,
             style: AppTypography.bodySecondary.copyWith(height: 1.6),
@@ -1780,19 +1694,13 @@ class _WorkflowCard extends StatelessWidget {
                   ),
                 ),
               ),
-
               const Spacer(),
-
               Icon(icon, color: AppColors.primary, size: 26),
             ],
           ),
-
           const SizedBox(height: AppSpacing.lg),
-
           Text(title, style: AppTypography.cardTitle),
-
           const SizedBox(height: AppSpacing.sm),
-
           Text(
             description,
             style: AppTypography.bodySecondary.copyWith(height: 1.6),
@@ -1832,17 +1740,13 @@ class _BenefitItem extends StatelessWidget {
           ),
           child: Icon(icon, color: AppColors.primary, size: 21),
         ),
-
         const SizedBox(width: AppSpacing.md),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: AppTypography.cardTitle),
-
               const SizedBox(height: 5),
-
               Text(
                 description,
                 style: AppTypography.bodySecondary.copyWith(height: 1.6),
@@ -1898,9 +1802,7 @@ class _PlatformCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: AppColors.primary, size: 25),
               ),
-
               const Spacer(),
-
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.sm,
@@ -1921,9 +1823,7 @@ class _PlatformCard extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: AppSpacing.xl),
-
           Text(
             eyebrow,
             style: AppTypography.label.copyWith(
@@ -1932,13 +1832,9 @@ class _PlatformCard extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-
           const SizedBox(height: AppSpacing.sm),
-
           Text(title, style: AppTypography.sectionTitle),
-
           const SizedBox(height: AppSpacing.md),
-
           Text(
             description,
             style: AppTypography.bodySecondary.copyWith(height: 1.65),
@@ -1970,9 +1866,7 @@ class _BrandLogo extends StatelessWidget {
           color: darkText ? AppColors.primary : AppColors.fiberBeige,
           size: 22,
         ),
-
         const SizedBox(width: AppSpacing.sm),
-
         Text(
           'ABAKASCAN',
           style: AppTypography.label.copyWith(
@@ -2050,7 +1944,6 @@ class _FiberBundlePainter extends CustomPainter {
 
     for (var index = 0; index < 22; index++) {
       final ratio = index / 21;
-
       final startY = size.height * (0.10 + ratio * 0.76);
 
       final paint = Paint()
