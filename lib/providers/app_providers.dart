@@ -91,6 +91,38 @@ class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
   final FlutterSecureStorage _secureStorage;
 
+  static const bool _useLocalHttpWebSession =
+      kIsWeb &&
+      kDebugMode &&
+      bool.fromEnvironment('LOCAL_HTTP_WEB', defaultValue: false);
+
+  String? _localWebToken;
+
+  Future<String?> _readAuthToken() async {
+    if (_useLocalHttpWebSession) {
+      return _localWebToken;
+    }
+
+    return _secureStorage.read(key: _tokenKey);
+  }
+
+  Future<void> _writeAuthToken(String value) async {
+    if (_useLocalHttpWebSession) {
+      _localWebToken = value;
+      return;
+    }
+
+    await _secureStorage.write(key: _tokenKey, value: value);
+  }
+
+  Future<void> _deleteAuthToken() async {
+    _localWebToken = null;
+
+    if (!_useLocalHttpWebSession) {
+      await _secureStorage.delete(key: _tokenKey);
+    }
+  }
+
   Future<void> clearStoredSessionForServerChange() async {
     final authenticationBusy =
         _status == AuthStatus.initial ||
@@ -256,7 +288,7 @@ class AuthProvider extends ChangeNotifier {
           return;
         }
       }
-      final storedToken = await _secureStorage.read(key: _tokenKey);
+      final storedToken = await _readAuthToken();
 
       if (storedToken == null || storedToken.trim().isEmpty) {
         _clearAuthenticationState();
@@ -397,7 +429,7 @@ class AuthProvider extends ChangeNotifier {
       _verificationError = null;
       _verificationMessage = null;
 
-      await _secureStorage.write(key: _tokenKey, value: result.token);
+      await _writeAuthToken(result.token);
 
       _status = AuthStatus.authenticated;
 
@@ -803,7 +835,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     if (OfflineMobile.enabled) await OfflineMobile.instance.logout();
-    await _secureStorage.delete(key: _tokenKey);
+    await _deleteAuthToken();
 
     _clearAuthenticationState();
 
