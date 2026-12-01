@@ -10,9 +10,11 @@ class ServerAddressStore {
   );
 
   static const String _storageKey = 'abakascan_server_address_v1';
+
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
   static String _baseUrl = defaultBaseUrl;
 
   static String get baseUrl => _baseUrl;
@@ -22,9 +24,11 @@ class ServerAddressStore {
 
   static Future<void> initialize() async {
     _baseUrl = normalize(defaultBaseUrl);
+
     if (!supported) return;
 
     final savedAddress = await _storage.read(key: _storageKey);
+
     if (savedAddress != null && savedAddress.trim().isNotEmpty) {
       _baseUrl = normalize(savedAddress);
     }
@@ -60,7 +64,7 @@ class ServerAddressStore {
 
     if (uri.host == '0.0.0.0' || uri.host == '::') {
       throw const FormatException(
-        'Use your laptop Wi-Fi address instead of 0.0.0.0.',
+        'Use your laptop’s Wi-Fi address instead of 0.0.0.0.',
       );
     }
 
@@ -69,6 +73,7 @@ class ServerAddressStore {
     }
 
     var path = uri.path;
+
     while (path.endsWith('/')) {
       path = path.substring(0, path.length - 1);
     }
@@ -86,7 +91,9 @@ class ServerAddressStore {
 
   static Future<void> save(String address) async {
     final normalized = normalize(address);
+
     await _storage.write(key: _storageKey, value: normalized);
+
     _baseUrl = normalized;
   }
 
